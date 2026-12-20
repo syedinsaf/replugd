@@ -91,7 +91,12 @@ fn wait_for(vm: &mut Vm, log: &mut BufReader<File>, expected: &str) -> Result<()
             "guest timed out waiting for {expected}"
         );
         if log.read_line(&mut line)? == 0 {
-            ensure!(vm.0.try_wait()?.is_none(), "QEMU exited before {expected}");
+            if vm.0.try_wait()?.is_some() {
+                if !line.is_empty() {
+                    eprintln!("partial guest output: {}", line.trim_end());
+                }
+                bail!("QEMU exited before {expected}");
+            }
             thread::sleep(Duration::from_millis(25));
             continue;
         }
@@ -209,7 +214,7 @@ impl Guest {
 fn verify_decoy(path: &Path) -> Result<()> {
     let mut disk = File::open(path)?;
     ensure!(disk.metadata()?.len() == DISK_BYTES, "decoy size changed");
-    let mut buf = [0; 65536];
+    let mut buf = vec![0u8; 1 << 20];
     loop {
         let n = disk.read(&mut buf)?;
         if n == 0 {

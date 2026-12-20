@@ -54,8 +54,13 @@ fn linear(profile: &Profile, disk: &Disk) -> String {
 fn node(name: &str) -> Result<String> {
     for entry in fs::read_dir("/sys/block")? {
         let entry = entry?;
+        let file = entry.file_name();
+        // Only dm-* nodes carry a dm/name attribute.
+        if !file.to_string_lossy().starts_with("dm-") {
+            continue;
+        }
         if fs::read_to_string(entry.path().join("dm/name")).is_ok_and(|s| s.trim() == name) {
-            return Ok(format!("/dev/{}", entry.file_name().to_string_lossy()));
+            return Ok(format!("/dev/{}", file.to_string_lossy()));
         }
     }
     anyhow::bail!("missing device-mapper node for {name}")

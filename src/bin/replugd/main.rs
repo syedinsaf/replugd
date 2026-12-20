@@ -25,7 +25,9 @@ fn main() -> Result<()> {
         (Some("status"), None) => println!("{}", fs::read_to_string("/run/usb-root/state")?.trim()),
         (Some("watch"), None) => start_watcher()?,
         (Some("monitor"), None) => watch::monitor()?,
-        _ => bail!("usage: replugd check | profile | rules | status"),
+        _ => bail!(
+            "usage: replugd check | profile | trial-profile | rules | status | watch | monitor"
+        ),
     }
     Ok(())
 }
